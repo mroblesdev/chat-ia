@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PHP AI Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+
+<body class="bg-slate-900 text-white min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-2xl w-full">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold mb-2">AI Studio</h1>
+            <p class="text-slate-400">Integración directa con Ollama</p>
+        </div>
+
+        <div class="glass p-6 rounded-2xl shadow-2xl">
+            <div id="chat-box" class="h-80 overflow-y-auto mb-4 p-4 rounded-lg bg-slate-800/50 space-y-4">
+                <!-- Los mensajes aparecerán aquí -->
+                <div class="text-slate-500 italic text-sm text-center">Escribe algo para comenzar...</div>
+            </div>
+
+            <form id="ai-form" class="flex gap-2">
+                <input type="text" id="user-input"
+                    class="flex-1 bg-slate-700 border-none rounded-xl px-4 py-3 focus:ring-2 focus:ring-sky-500 outline-none transition-all"
+                    placeholder="Pregúntale algo a la IA..." required>
+
+                <button type="submit" id="btn-send"
+                    class="bg-sky-600 hover:bg-sky-500 px-6 py-3 rounded-xl font-semibold transition-colors flex items-center gap-2">
+                    Enviar
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/lib/marked.umd.js"></script>
+
+    <script>
+        const form = document.getElementById('ai-form');
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const btnSend = document.getElementById('btn-send');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            addMessage('Tú', message, 'text-sky-300');
+            userInput.value = '';
+            btnSend.disabled = true;
+            btnSend.innerHTML = 'Enviando...';
+
+            try {
+                let formData = new FormData();
+                formData.append('pregunta', message);
+
+                const response = await fetch('api.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.text();
+                let dataParsed = marked.parse(data);
+                addMessage('IA', dataParsed, 'text-green-400');
+            } catch (error) {
+                addMessage('Error', 'No se pudo conectar con la IA.', 'text-red-400');
+            } finally {
+                btnSend.disabled = false;
+                btnSend.innerHTML = 'Enviar';
+            }
+        });
+
+        function addMessage(sender, text, colorClass) {
+            const messageElem = document.createElement('div');
+            messageElem.innerHTML = `<span class="font-bold ${colorClass}">${sender}:</span> ${text}`;
+            chatBox.appendChild(messageElem);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+    </script>
+</body>
+
+</html>
